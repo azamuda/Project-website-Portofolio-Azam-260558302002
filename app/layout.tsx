@@ -3,9 +3,9 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Azam Muda Kafilaya — Software Developer & UI/UX Designer',
+  title: 'Azam Muda Kafilaya — Software Engineer & UI/UX Designer',
   description:
-    'Portofolio resmi Azam Muda Kafilaya — Software Developer & UI/UX Designer. Menampilkan 4 aplikasi web produksi: Dompi, E-Report, Memora, dan Cale.',
+    'Portofolio resmi Azam Muda Kafilaya — Software Engineer & UI/UX Designer. Mahasiswa TRPL Politeknik IDN yang berfokus pada rekayasa perangkat lunak web modern dan perancangan antarmuka intuitif.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -40,8 +40,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="id">
-      <body className="antialiased">
+    <html lang="id" suppressHydrationWarning>
+      <body className="antialiased" suppressHydrationWarning>
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
