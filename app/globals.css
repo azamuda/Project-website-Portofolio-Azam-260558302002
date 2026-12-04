@@ -2083,15 +2083,16 @@ body {
 .deck-screenshot-box {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  background: #151515;
+  aspect-ratio: 2 / 1;
+  background: #141414;
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 .deck-screenshot-box img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top center;
+  object-fit: contain;
+  object-position: center;
   display: block;
   image-rendering: -webkit-optimize-contrast;
   image-rendering: high-quality;
@@ -2560,17 +2561,18 @@ body {
 
 .project-screenshot-wrap {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
-  background: #161616;
+  background: #141414;
   cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
 .project-screenshot-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top center;
+  object-fit: contain;
+  object-position: center;
   display: block;
   image-rendering: -webkit-optimize-contrast;
   image-rendering: high-quality;
