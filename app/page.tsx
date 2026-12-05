@@ -325,6 +325,13 @@ function CloverEyeMark() {
 }
 
 const HERO_LETTERS = ['P', 'O', 'R', 'T', 'F', 'O', 'L', 'I', 'O']
+const INTRO_WORDS = ['AZAM', 'MUDA', 'KAFILAYA']
+const INTRO_SHUTTER_COLS = [0, 1, 2, 3, 4]
+const INTRO_STAGES = [
+  { min: 0, label: '01 / SOFTWARE ENGINEERING', sub: 'MERAKIT ARSITEKTUR VISUAL' },
+  { min: 36, label: '02 / UI · UX DESIGN SYSTEMS', sub: 'MENYELARASKAN INTERAKSI & PRESISI' },
+  { min: 74, label: '03 / READY TO EXPLORE', sub: 'PORTFOLIO EDITION 2026 SIAP' },
+]
 
 function HeroCurvedTitle() {
   const solidRefs = useRef<(HTMLSpanElement | null)[]>([])
@@ -427,25 +434,26 @@ function HeroCurvedTitle() {
 export default function Page() {
   const [introPhase, setIntroPhase] = useState<'active' | 'exiting' | 'done'>('active')
   const [introProgress, setIntroProgress] = useState(0)
+  const [introPointer, setIntroPointer] = useState({ x: 0, y: 0 })
   const [tilt, setTilt] = useState({ x: 0, y: 0 })
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [activeModal, setActiveModal] = useState<ProjectData | CertificateData | 'bio' | 'philosophy' | null>(null)
   const [workTab, setWorkTab] = useState<'projects' | 'certificates'>('projects')
-  const [workIdx, setWorkIdx] = useState(0)
-  const [viewMode, setViewMode] = useState<'grid' | 'deck'>('grid')
+  const [activeCardIndex, setActiveCardIndex] = useState(0)
+  const [sectionHeight, setSectionHeight] = useState<number | null>(null)
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string; title: string } | null>(null)
   const [isLightboxZoomed, setIsLightboxZoomed] = useState(false)
 
-  // Drag & Swipe states for horizontal 3D card deck
-  const [isDragging, setIsDragging] = useState(false)
-  const [dragDeltaX, setDragDeltaX] = useState(0)
-  const dragDeltaXRef = useRef(0)
-  const dragStartPosRef = useRef<{ x: number; y: number } | null>(null)
-  const isDraggingRef = useRef(false)
-  const hasDraggedRef = useRef(false)
-  const lastWheelTimeRef = useRef(0)
+  // Scroll-driven horizontal showcase refs
+  const activeCardIndexRef = useRef(0)
+  const isStickyModeRef = useRef(false)
+  const maxTranslateRef = useRef(0)
+  const workSectionRef = useRef<HTMLElement | null>(null)
+  const workViewportRef = useRef<HTMLDivElement | null>(null)
+  const workTrackRef = useRef<HTMLDivElement | null>(null)
+  const workProgressBarRef = useRef<HTMLDivElement | null>(null)
 
-  // Opening Intro Preloader Animation
+  // Kinetic Split-Shutter Opening Animation
   useEffect(() => {
     if (introPhase !== 'active') return
 
@@ -459,7 +467,7 @@ export default function Page() {
       return
     }
 
-    const duration = 1450
+    const duration = 1650
     const start = performance.now()
     let rafId = 0
     let exitTimer: ReturnType<typeof setTimeout> | undefined
@@ -467,8 +475,11 @@ export default function Page() {
     const tick = (now: number) => {
       const elapsed = now - start
       const t = Math.min(elapsed / duration, 1)
-      // Ease out cubic
-      const eased = 1 - Math.pow(1 - t, 3)
+      // Two-beat organic editorial curve: smooth surge -> subtle breath -> crisp snap
+      const eased =
+        t < 0.72
+          ? (1 - Math.pow(1 - t / 0.72, 2.4)) * 0.78
+          : 0.78 + (1 - Math.pow(1 - (t - 0.72) / 0.28, 3)) * 0.22
       setIntroProgress(Math.round(eased * 100))
 
       if (t < 1) {
@@ -476,7 +487,7 @@ export default function Page() {
       } else {
         exitTimer = setTimeout(() => {
           setIntroPhase('exiting')
-        }, 180)
+        }, 160)
       }
     }
 
@@ -489,7 +500,7 @@ export default function Page() {
 
   useEffect(() => {
     if (introPhase !== 'exiting') return
-    const timer = setTimeout(() => setIntroPhase('done'), 760)
+    const timer = setTimeout(() => setIntroPhase('done'), 900)
     return () => clearTimeout(timer)
   }, [introPhase])
 
@@ -498,9 +509,27 @@ export default function Page() {
     setIntroPhase('exiting')
   }
 
-  // Esc key and keyboard arrow navigation
+  const handleIntroPointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 28
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 28
+    setIntroPointer({
+      x: Math.max(-14, Math.min(14, nx)),
+      y: Math.max(-14, Math.min(14, ny)),
+    })
+  }
+
+  const currentIntroStage =
+    [...INTRO_STAGES].reverse().find((s) => introProgress >= s.min) || INTRO_STAGES[0]
+
+  // Keyboard shortcuts: skip active intro or close lightbox/modal with Esc
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (introPhase === 'active' && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) {
+        e.preventDefault()
+        handleSkipIntro()
+        return
+      }
       if (e.key === 'Escape') {
         if (lightboxImage) {
           setLightboxImage(null)
@@ -508,120 +537,167 @@ export default function Page() {
         } else {
           setActiveModal(null)
         }
-      } else if (!lightboxImage && !activeModal) {
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-          handlePrevWork()
-        } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-          handleNextWork()
-        }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [lightboxImage, activeModal, workTab, workIdx])
+  }, [lightboxImage, introPhase])
 
   const currentList = workTab === 'projects' ? projects : certificates
-  const activeItem = currentList[workIdx] || currentList[0]
 
-  const handlePrevWork = () => {
-    setWorkIdx((prev) => (prev > 0 ? prev - 1 : currentList.length - 1))
-  }
+  // Scroll-driven horizontal showcase synchronization
+  useEffect(() => {
+    const viewport = workViewportRef.current
+    const track = workTrackRef.current
+    if (!viewport || !track) return
 
-  const handleNextWork = () => {
-    setWorkIdx((prev) => (prev < currentList.length - 1 ? prev + 1 : 0))
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    let rafId = 0
+
+    const updateActiveIndex = (progress: number) => {
+      const idx =
+        currentList.length > 1
+          ? Math.min(currentList.length - 1, Math.max(0, Math.round(progress * (currentList.length - 1))))
+          : 0
+      if (idx !== activeCardIndexRef.current) {
+        activeCardIndexRef.current = idx
+        setActiveCardIndex(idx)
+      }
+    }
+
+    const applyDesktopScroll = () => {
+      rafId = 0
+      if (!isStickyModeRef.current) return
+      const section = workSectionRef.current
+      const activeTrack = workTrackRef.current
+      const bar = workProgressBarRef.current
+      if (!section || !activeTrack) return
+
+      const scrollable = section.offsetHeight - window.innerHeight
+      const rect = section.getBoundingClientRect()
+      const progress = scrollable > 0 ? Math.min(1, Math.max(0, -rect.top / scrollable)) : 0
+
+      activeTrack.style.transform = `translate3d(${-(progress * maxTranslateRef.current).toFixed(2)}px, 0, 0)`
+      if (bar) {
+        bar.style.transform = `scaleX(${Math.max(0.06, progress).toFixed(4)})`
+      }
+      updateActiveIndex(progress)
+    }
+
+    const applyMobileScroll = () => {
+      if (isStickyModeRef.current) return
+      const activeViewport = workViewportRef.current
+      const bar = workProgressBarRef.current
+      if (!activeViewport) return
+
+      const maxScroll = activeViewport.scrollWidth - activeViewport.clientWidth
+      const progress = maxScroll > 0 ? Math.min(1, Math.max(0, activeViewport.scrollLeft / maxScroll)) : 0
+      if (bar) {
+        bar.style.transform = `scaleX(${Math.max(0.06, progress).toFixed(4)})`
+      }
+      updateActiveIndex(progress)
+    }
+
+    const recalculateMetrics = () => {
+      const activeViewport = workViewportRef.current
+      const activeTrack = workTrackRef.current
+      if (!activeViewport || !activeTrack) return
+
+      const sticky = window.innerWidth > 768 && !prefersReduced
+      isStickyModeRef.current = sticky
+
+      if (!sticky) {
+        maxTranslateRef.current = 0
+        activeTrack.style.transform = ''
+        setSectionHeight(null)
+        applyMobileScroll()
+        return
+      }
+
+      activeViewport.scrollLeft = 0
+      const maxTx = Math.max(0, activeTrack.scrollWidth - activeViewport.clientWidth)
+      maxTranslateRef.current = maxTx
+
+      if (maxTx > 0) {
+        setSectionHeight(Math.ceil(window.innerHeight + maxTx * 1.05))
+      } else {
+        setSectionHeight(null)
+      }
+
+      if (rafId) cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(applyDesktopScroll)
+    }
+
+    const onWindowScroll = () => {
+      if (!isStickyModeRef.current || rafId) return
+      rafId = requestAnimationFrame(applyDesktopScroll)
+    }
+
+    const onViewportScroll = () => {
+      applyMobileScroll()
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      recalculateMetrics()
+    })
+    resizeObserver.observe(viewport)
+    resizeObserver.observe(track)
+
+    window.addEventListener('resize', recalculateMetrics)
+    window.addEventListener('scroll', onWindowScroll, { passive: true })
+    viewport.addEventListener('scroll', onViewportScroll, { passive: true })
+
+    recalculateMetrics()
+
+    return () => {
+      resizeObserver.disconnect()
+      window.removeEventListener('resize', recalculateMetrics)
+      window.removeEventListener('scroll', onWindowScroll)
+      viewport.removeEventListener('scroll', onViewportScroll)
+      if (rafId) cancelAnimationFrame(rafId)
+    }
+  }, [workTab, currentList.length])
+
+  const scrollToCardIndex = (targetIdx: number) => {
+    const idx = Math.min(currentList.length - 1, Math.max(0, targetIdx))
+    if (isStickyModeRef.current && workSectionRef.current) {
+      const section = workSectionRef.current
+      const scrollable = section.offsetHeight - window.innerHeight
+      const sectionTop = section.getBoundingClientRect().top + window.scrollY
+      const ratio = currentList.length > 1 ? idx / (currentList.length - 1) : 0
+      window.scrollTo({
+        top: sectionTop + ratio * Math.max(0, scrollable),
+        behavior: 'smooth',
+      })
+    } else if (workViewportRef.current && workTrackRef.current) {
+      const card = workTrackRef.current.children[idx] as HTMLElement | undefined
+      if (card) {
+        const trackPaddingLeft = parseFloat(getComputedStyle(workTrackRef.current).paddingLeft || '0')
+        workViewportRef.current.scrollTo({
+          left: Math.max(0, card.offsetLeft - trackPaddingLeft),
+          behavior: 'smooth',
+        })
+      }
+    }
   }
 
   const handleTabChange = (tab: 'projects' | 'certificates') => {
     setWorkTab(tab)
-    setWorkIdx(0)
-  }
-
-  // Pointer & Touch Horizontal Drag Handlers (Reliable touch & click separation)
-  const handleDeckPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    dragStartPosRef.current = { x: e.clientX, y: e.clientY }
-    isDraggingRef.current = true
-    hasDraggedRef.current = false
-    dragDeltaXRef.current = 0
-    setIsDragging(true)
-    setDragDeltaX(0)
-  }
-
-  const handleDeckPointerMove = (e: React.PointerEvent) => {
-    if (!isDraggingRef.current || !dragStartPosRef.current) return
-    const dx = e.clientX - dragStartPosRef.current.x
-    const dy = e.clientY - dragStartPosRef.current.y
-    if (!hasDraggedRef.current && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-      hasDraggedRef.current = true
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId)
-      } catch {
-        // Ignore if pointer capture is unsupported
+    activeCardIndexRef.current = 0
+    setActiveCardIndex(0)
+    if (isStickyModeRef.current && workSectionRef.current) {
+      const rect = workSectionRef.current.getBoundingClientRect()
+      if (rect.top < 0) {
+        window.scrollTo({
+          top: rect.top + window.scrollY,
+          behavior: 'smooth',
+        })
       }
-    }
-    dragDeltaXRef.current = dx
-    setDragDeltaX(dx)
-  }
-
-  const handleDeckPointerUp = (e: React.PointerEvent) => {
-    if (!isDraggingRef.current || !dragStartPosRef.current) return
-    const dx = dragDeltaXRef.current
-    const wasDrag = hasDraggedRef.current
-
-    isDraggingRef.current = false
-    dragStartPosRef.current = null
-    dragDeltaXRef.current = 0
-    setIsDragging(false)
-    setDragDeltaX(0)
-
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId)
-      }
-    } catch {
-      // Ignore if not captured
-    }
-
-    if (wasDrag && Math.abs(dx) >= 28) {
-      if (dx < 0) {
-        handleNextWork()
-      } else {
-        handlePrevWork()
-      }
-    }
-  }
-
-  const handleDeckPointerCancel = () => {
-    isDraggingRef.current = false
-    dragStartPosRef.current = null
-    dragDeltaXRef.current = 0
-    setIsDragging(false)
-    setDragDeltaX(0)
-  }
-
-  // Mouse wheel scroll handler (supports horizontal & vertical wheel) with smooth throttle
-  const handleDeckWheel = (e: React.WheelEvent) => {
-    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-    if (Math.abs(delta) < 18) return
-    const now = Date.now()
-    if (now - lastWheelTimeRef.current < 280) return
-    lastWheelTimeRef.current = now
-    if (delta > 0) {
-      handleNextWork()
-    } else {
-      handlePrevWork()
-    }
-  }
-
-  // Tap / click handler for cards: clicking active card opens Detail Modal
-  const handleCardSelect = (idx: number, item: ProjectData | CertificateData) => {
-    if (hasDraggedRef.current) return
-
-    if (workIdx === idx) {
-      setActiveModal(item)
-    } else {
-      // Bring inactive card to front
-      setWorkIdx(idx)
+    } else if (workViewportRef.current) {
+      workViewportRef.current.scrollTo({ left: 0, behavior: 'smooth' })
     }
   }
 
@@ -656,65 +732,151 @@ export default function Page() {
 
   return (
     <main className="portfolio-site" id="top">
-      {/* Editorial Opening Curtain */}
+      {/* Kinetic 5-Column Split-Shutter Editorial Opening */}
       {introPhase !== 'done' && (
         <div
           className={`intro-curtain ${introPhase === 'exiting' ? 'is-exiting' : ''}`}
           role="status"
           aria-live="polite"
           aria-label="Memuat portofolio Azam Muda Kafilaya"
+          onMouseMove={handleIntroPointerMove}
         >
-          <div className="intro-grid-marks" aria-hidden="true">
-            <span className="intro-cross itl">+</span>
-            <span className="intro-cross itr">+</span>
-            <span className="intro-cross ibl">+</span>
-            <span className="intro-cross ibr">+</span>
-          </div>
-
-          <div className="intro-topbar">
-            <span className="intro-edition-tag">PORTFOLIO · EDITION 2026</span>
-            <button
-              type="button"
-              className="intro-skip-btn"
-              onClick={handleSkipIntro}
-            >
-              LEWATI ↗
-            </button>
-          </div>
-
-          <div className="intro-centerpiece">
-            <div className="intro-emblem-wrap" aria-hidden="true">
-              <CornerMark />
-            </div>
-            <div className="intro-text-mask">
-              <h2 className="intro-brand-name">AZAM MUDA KAFILAYA</h2>
-            </div>
-            <div className="intro-text-mask">
-              <p className="intro-brand-role">SOFTWARE ENGINEER &amp; UI/UX DESIGNER</p>
-            </div>
-          </div>
-
-          <div className="intro-bottom-bar">
-            <div className="intro-progress-track">
+          {/* 5 Staggered Shutter Blades uncovering the real landing stage */}
+          <div className="intro-shutter-grid" aria-hidden="true">
+            {INTRO_SHUTTER_COLS.map((col) => (
               <div
-                className="intro-progress-fill"
-                style={{ width: `${introProgress}%` }}
+                key={col}
+                className="intro-shutter-col"
+                style={{ '--col-idx': col } as React.CSSProperties}
               />
+            ))}
+          </div>
+
+          {/* Foreground HUD */}
+          <div className="intro-hud">
+            <div
+              className="intro-ambient-orb"
+              aria-hidden="true"
+              style={{
+                transform: `translate3d(${(introPointer.x * 1.4).toFixed(1)}px, ${(introPointer.y * 1.4).toFixed(1)}px, 0)`,
+              }}
+            />
+            <div className="intro-grain" aria-hidden="true" />
+
+            <div className="intro-grid-marks" aria-hidden="true">
+              <span className="intro-cross itl">+</span>
+              <span className="intro-cross itr">+</span>
+              <span className="intro-cross ibl">+</span>
+              <span className="intro-cross ibr">+</span>
             </div>
-            <div className="intro-bottom-meta">
-              <span className="intro-status-text">
-                {introProgress < 100 ? 'MENYIAPKAN PENGALAMAN VISUAL...' : 'SIAP MENJELAJAH'}
+
+            <div className="intro-topbar">
+              <span className="intro-edition-tag">
+                <span className="intro-live-dot" aria-hidden="true" />
+                PORTFOLIO · EDITION 2026
               </span>
-              <span className="intro-counter">
-                {String(introProgress).padStart(3, '0')}%
+              <span className="intro-coords" aria-hidden="true">
+                BOGOR, ID · 6.5971° S 106.8060° E
               </span>
+              <button
+                type="button"
+                className="intro-skip-btn"
+                onClick={handleSkipIntro}
+              >
+                LEWATI ↗
+              </button>
+            </div>
+
+            <div
+              className="intro-centerpiece"
+              style={{
+                transform: `translate3d(${(introPointer.x * 0.4).toFixed(1)}px, ${(introPointer.y * 0.4).toFixed(1)}px, 0)`,
+              }}
+            >
+              {/* Orbital Kinetic Emblem */}
+              <div className="intro-emblem-stage" aria-hidden="true">
+                <svg className="intro-orbit-ring" viewBox="0 0 120 120">
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="54"
+                    fill="none"
+                    stroke="rgba(240,239,236,0.16)"
+                    strokeWidth="1"
+                    strokeDasharray="4 6"
+                  />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="44"
+                    fill="none"
+                    stroke="rgba(232,74,54,0.35)"
+                    strokeWidth="1"
+                    strokeDasharray="24 40"
+                  />
+                  <circle cx="60" cy="6" r="3" fill="#E84A36" />
+                </svg>
+                <div className="intro-emblem-core">
+                  <CornerMark />
+                </div>
+              </div>
+
+              {/* Dynamic Discipline Pill */}
+              <div className="intro-stage-pill" key={currentIntroStage.label}>
+                <span className="intro-stage-dot" aria-hidden="true" />
+                <span>{currentIntroStage.label}</span>
+              </div>
+
+              {/* Staggered 3D Kinetic Word Reveal */}
+              <h2 className="intro-brand-name" aria-label="Azam Muda Kafilaya">
+                {INTRO_WORDS.map((word, idx) => (
+                  <span key={word} className="intro-word-mask">
+                    <span
+                      className={`intro-word ${idx === 2 ? 'intro-word-accent' : ''}`}
+                      style={{ '--word-idx': idx } as React.CSSProperties}
+                    >
+                      {word}
+                    </span>
+                  </span>
+                ))}
+              </h2>
+
+              <div className="intro-name-rule-wrap" aria-hidden="true">
+                <div
+                  className="intro-name-rule"
+                  style={{ transform: `scaleX(${(introProgress / 100).toFixed(4)})` }}
+                />
+              </div>
+
+              <div className="intro-text-mask">
+                <p className="intro-brand-role">SOFTWARE ENGINEER &amp; UI/UX DESIGNER</p>
+              </div>
+            </div>
+
+            <div className="intro-bottom-bar">
+              <div className="intro-progress-track">
+                <div
+                  className="intro-progress-fill"
+                  style={{ transform: `scaleX(${(introProgress / 100).toFixed(4)})` }}
+                />
+                <div
+                  className="intro-progress-spark"
+                  style={{ left: `${introProgress}%` }}
+                />
+              </div>
+              <div className="intro-bottom-meta">
+                <span className="intro-status-text">{currentIntroStage.sub}</span>
+                <span className="intro-counter">
+                  {String(introProgress).padStart(3, '0')}%
+                </span>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* Landing Stage */}
-      <div className="landing-stage">
+      <div className={`landing-stage ${introPhase === 'active' ? 'is-intro-holding' : 'is-revealed'}`}>
         {/* Background Coordinate Marks matching reference */}
         <div className="grid-coordinates" aria-hidden="true">
           <span className="coord-cross cross-top-left">+</span>
@@ -1007,444 +1169,266 @@ export default function Page() {
       </section>
 
       {/* 02 / Karya Pilihan & Sertifikasi */}
-      <section className="content-section work-section" id="karya" aria-labelledby="work-title">
-        <div className="section-kicker">
-          <span>02 / KARYA &amp; SERTIFIKASI</span>
-          <span>REKAYASA SISTEM · ANTARMUKA · KOMPETENSI TERUJI</span>
-        </div>
-
-        {/* Section Navigation & Tab Switcher + View Mode */}
-        <div className="work-header-control-row">
-          <div className="section-heading-row compact-heading">
-            <h2 id="work-title">
-              PILIHAN<br />
-              KARYA<span className="red-period">.</span>
-            </h2>
-            <p>
-              Eksplorasi aplikasi web produksi dan sertifikasi kompetensi rekayasa perangkat lunak modern.
-            </p>
-          </div>
-
-          <div className="work-controls-cluster">
-            {/* Category Tab Switcher */}
-            <div className="work-tab-switcher" role="tablist" aria-label="Pilih kategori karya">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={workTab === 'projects'}
-                className={`work-tab-btn ${workTab === 'projects' ? 'is-active' : ''}`}
-                onClick={() => handleTabChange('projects')}
-              >
-                <span className="tab-icon">💻</span>
-                <span>PROYEK WEB ({projects.length})</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={workTab === 'certificates'}
-                className={`work-tab-btn ${workTab === 'certificates' ? 'is-active' : ''}`}
-                onClick={() => handleTabChange('certificates')}
-              >
-                <span className="tab-icon">📜</span>
-                <span>SERTIFIKAT ({certificates.length})</span>
-              </button>
+      <section
+        className="work-section"
+        id="karya"
+        aria-labelledby="work-title"
+        ref={workSectionRef}
+        style={sectionHeight ? { height: `${sectionHeight}px` } : undefined}
+      >
+        <div className="work-sticky-shell">
+          <div className="work-sticky-header">
+            <div className="section-kicker">
+              <span>02 / KARYA &amp; SERTIFIKASI</span>
+              <span>REKAYASA SISTEM · ANTARMUKA · KOMPETENSI TERUJI</span>
             </div>
 
-            {/* Layout View Mode Switcher */}
-            <div className="work-view-switcher" role="radiogroup" aria-label="Pilih mode tata letak">
-              <button
-                type="button"
-                className={`work-view-btn ${viewMode === 'grid' ? 'is-active' : ''}`}
-                onClick={() => setViewMode('grid')}
-                title="Tampilkan seluruh karya dalam format kisi (Grid)"
-              >
-                <span className="view-icon">⊞</span>
-                <span>GRID</span>
-              </button>
-              <button
-                type="button"
-                className={`work-view-btn ${viewMode === 'deck' ? 'is-active' : ''}`}
-                onClick={() => setViewMode('deck')}
-                title="Tampilkan dalam tumpukan kartu interaktif (3D Stack)"
-              >
-                <span className="view-icon">◫</span>
-                <span>3D STACK</span>
-              </button>
-            </div>
-          </div>
-        </div>
+            <div className="work-header-control-row">
+              <div className="work-heading-compact">
+                <h2 id="work-title">
+                  PILIHAN KARYA<span className="red-period">.</span>
+                </h2>
+                <p>
+                  Eksplorasi aplikasi web produksi dan sertifikasi kompetensi rekayasa perangkat lunak modern.
+                </p>
+              </div>
 
-        {viewMode === 'grid' ? (
-          /* High-Definition 2-Column Showcase Grid */
-          <div className="work-showcase-grid">
-            {currentList.map((item, idx) => (
-              <article
-                key={`${workTab}-${item.id}`}
-                style={{ animationDelay: `${idx * 70}ms` }}
-                className={`showcase-card ${'credentialId' in item ? 'showcase-card-cert' : 'showcase-card-project'}`}
-              >
-                {'mockUrl' in item ? (
-                  /* Web Project Card */
-                  <>
-                    <div className="project-mockup-frame">
-                      <div className="mockup-browser-bar">
-                        <span className="mockup-dot dot-red" />
-                        <span className="mockup-dot dot-yellow" />
-                        <span className="mockup-dot dot-green" />
-                        {item.liveUrl ? (
-                          <a
-                            href={item.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mockup-address is-live-address"
-                            title={`Buka ${item.liveUrl}`}
-                          >
-                            🔒 {item.mockUrl} ↗
-                          </a>
-                        ) : (
-                          <span className="mockup-address">{item.mockUrl}</span>
-                        )}
-                        <span className="mockup-year-tag">{item.year}</span>
-                      </div>
-                      <div
-                        className="project-screenshot-wrap"
-                        onClick={() => setActiveModal(item)}
-                        title={`Lihat detail ${item.title}`}
-                      >
-                        <img src={item.image} alt={item.alt} />
-                        <span className="project-index-badge">{item.index}</span>
-                        <span className="project-category-tag">{item.category}</span>
-                      </div>
-                    </div>
-
-                    <div className="project-details-wrap">
-                      <div className="project-header-row">
-                        <div>
-                          <span className="grid-kicker-tag">PRODUCTION WEB APP</span>
-                          <h3
-                            className="project-card-title is-clickable-title"
-                            onClick={() => setActiveModal(item)}
-                            title="Klik untuk melihat detail lengkap proyek"
-                          >
-                            {item.title}
-                          </h3>
-                        </div>
-                        <span className="project-year-pill">{item.year}</span>
-                      </div>
-                      <div className="project-tagline">{item.tagline}</div>
-                      <p className="project-summary-text">{item.summary}</p>
-
-                      <div className="project-highlights-grid">
-                        <div className="highlight-line">
-                          <span className="highlight-tag uiux">UI/UX</span>
-                          <span>{item.uiUx}</span>
-                        </div>
-                        <div className="highlight-line">
-                          <span className="highlight-tag dev">DEV</span>
-                          <span>{item.dev}</span>
-                        </div>
-                      </div>
-
-                      <div className="project-tech-chips">
-                        {item.techStack.map((tech) => (
-                          <span key={tech} className="tech-chip">
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="grid-card-action-row">
-                        <button
-                          type="button"
-                          className="grid-card-btn grid-btn-primary"
-                          onClick={() => setActiveModal(item)}
-                        >
-                          Detail Lengkap ↗
-                        </button>
-                        {item.liveUrl && (
-                          <a
-                            href={item.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="grid-card-btn grid-btn-live"
-                            title={`Buka aplikasi live ${item.title}`}
-                          >
-                            🌐 Buka Live ↗
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  /* Certificate Card */
-                  <>
-                    <div className="cert-grid-mockup-frame">
-                      <div className="cert-grid-topbar">
-                        <div className="cert-seal-badge">
-                          <span>★</span>
-                          <span>SERTIFIKAT KELULUSAN RESMI</span>
-                        </div>
-                        <span className="cert-grid-cred-code">{item.credentialId}</span>
-                        <span className="cert-grid-year">{item.year}</span>
-                      </div>
-                      <div
-                        className="cert-grid-image-wrap"
-                        onClick={() => setActiveModal(item)}
-                        title={`Lihat detail ${item.title}`}
-                      >
-                        <img src={item.image} alt={item.alt} />
-                        <span className="cert-grid-index-badge">{item.index}</span>
-                      </div>
-                    </div>
-
-                    <div className="cert-grid-details-wrap">
-                      <div className="cert-grid-header-row">
-                        <div>
-                          <span className="grid-kicker-tag cert-kicker">VERIFIED CREDENTIAL</span>
-                          <h3 className="project-card-title">{item.title}</h3>
-                        </div>
-                        <span className="cert-verified-pill">✓ RESMI</span>
-                      </div>
-                      <div className="cert-meta-subline">
-                        <span>Penerbit: <strong>{item.issuer}</strong></span>
-                        <span>•</span>
-                        <code>ID: {item.credentialId}</code>
-                      </div>
-                      <p className="project-summary-text">{item.summary}</p>
-
-                      <div className="cert-skills-chips-grid">
-                        {item.skills.map((skill) => (
-                          <span key={skill} className="tech-chip cert-tech-chip">
-                            ✓ {skill}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="grid-card-action-row">
-                        <button
-                          type="button"
-                          className="grid-card-btn grid-btn-primary"
-                          onClick={() => setActiveModal(item)}
-                        >
-                          Detail Sertifikat ↗
-                        </button>
-                        <a
-                          href={item.credentialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="grid-card-btn grid-btn-secondary cert-verify-link"
-                        >
-                          🌐 Verifikasi SantriKoding ↗
-                        </a>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : (
-          /* Editorial 2-Column 3D Stack Stage (matching reference layout) */
-          <div className="work-editorial-stage">
-          {/* Left Column: Index, Title, Narrative & Specs */}
-          <div className="work-left-panel">
-            <div className="work-left-animated" key={activeItem.id}>
-            <div className="work-meta-kicker">
-              <span>{workTab === 'projects' ? 'PRODUCTION WEB APPS' : 'VERIFIED CREDENTIALS'}</span>
-              <span className="kicker-dot">•</span>
-              <span>{workTab === 'projects' ? 'NEXT.JS & TYPESCRIPT' : 'INDUSTRY CERTIFICATION'}</span>
-            </div>
-
-            {/* Giant Index Number matching reference "03" */}
-            <div className="work-big-index-display">
-              <span className="work-index-num">{activeItem.index}</span>
-              <span className="work-total-count">/ {String(currentList.length).padStart(2, '0')}</span>
-            </div>
-
-            <div className="work-horizontal-divider" />
-
-            {/* Big Bold Headline */}
-            <h3 className="work-active-title">{activeItem.title}</h3>
-
-            {/* Category / Subtitle */}
-            <div className="work-active-tagline">
-              <span className="tagline-badge">{activeItem.category}</span>
-              {'issuer' in activeItem && (
-                <span className="issuer-badge">● {activeItem.issuer}</span>
-              )}
-            </div>
-
-            {/* Summary */}
-            <p className="work-active-summary">{activeItem.summary}</p>
-
-            {/* Highlight specifications */}
-            {'uiUx' in activeItem ? (
-              <div className="work-spec-mini-grid">
-                <div className="spec-mini-line">
-                  <span className="spec-tag uiux">UI/UX</span>
-                  <span>{activeItem.uiUx}</span>
+              <div className="work-controls-cluster">
+                {/* Category Tab Switcher */}
+                <div className="work-tab-switcher" role="tablist" aria-label="Pilih kategori karya">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={workTab === 'projects'}
+                    className={`work-tab-btn ${workTab === 'projects' ? 'is-active' : ''}`}
+                    onClick={() => handleTabChange('projects')}
+                  >
+                    <span className="tab-icon">💻</span>
+                    <span>PROYEK WEB ({projects.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={workTab === 'certificates'}
+                    className={`work-tab-btn ${workTab === 'certificates' ? 'is-active' : ''}`}
+                    onClick={() => handleTabChange('certificates')}
+                  >
+                    <span className="tab-icon">📜</span>
+                    <span>SERTIFIKAT ({certificates.length})</span>
+                  </button>
                 </div>
-                <div className="spec-mini-line">
-                  <span className="spec-tag dev">DEV</span>
-                  <span>{activeItem.dev}</span>
+
+                {/* Prev/Next Quick Navigation */}
+                <div className="work-hscroll-arrows" aria-label="Navigasi kartu karya">
+                  <button
+                    type="button"
+                    className="work-hscroll-arrow-btn"
+                    onClick={() => scrollToCardIndex(activeCardIndex - 1)}
+                    disabled={activeCardIndex === 0}
+                    aria-label="Karya sebelumnya"
+                    title="Sebelumnya"
+                  >
+                    ←
+                  </button>
+                  <span className="work-hscroll-counter">
+                    {String(activeCardIndex + 1).padStart(2, '0')} / {String(currentList.length).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    className="work-hscroll-arrow-btn"
+                    onClick={() => scrollToCardIndex(activeCardIndex + 1)}
+                    disabled={activeCardIndex >= currentList.length - 1}
+                    aria-label="Karya berikutnya"
+                    title="Berikutnya"
+                  >
+                    →
+                  </button>
                 </div>
               </div>
-            ) : (
-              <div className="work-cert-meta-box">
-                <div className="cert-info-item">
-                  <span className="info-lbl">LEMBAGA PENERBIT</span>
-                  <strong>{activeItem.issuer}</strong>
-                </div>
-                <div className="cert-info-item">
-                  <span className="info-lbl">ID KREDENSIAL</span>
-                  <code>{activeItem.credentialId}</code>
-                </div>
-                <div className="cert-info-item">
-                  <span className="info-lbl">STATUS</span>
-                  <span className="verified-pill">✓ TERVERIFIKASI RESMI</span>
-                </div>
-              </div>
-            )}
-
-            {/* Chips */}
-            <div className="work-active-chips">
-              {'techStack' in activeItem
-                ? activeItem.techStack.map((tech) => (
-                    <span key={tech} className="work-chip">
-                      {tech}
-                    </span>
-                  ))
-                : activeItem.skills.map((skill) => (
-                    <span key={skill} className="work-chip cert-chip">
-                      {skill}
-                    </span>
-                  ))}
             </div>
+          </div>
 
-            {/* Action Bar: Clean Unified Buttons */}
-            <div className="work-action-toolbar">
-              <button
-                type="button"
-                className="work-inspect-btn work-primary-btn"
-                onClick={() => setActiveModal(activeItem)}
-                title="Lihat spesifikasi dan detail lengkap"
-              >
-                <span>{workTab === 'certificates' ? 'DETAIL SERTIFIKAT' : 'DETAIL SPESIFIKASI'}</span>
-                <span className="btn-arrow" aria-hidden="true">↗</span>
-              </button>
-
-              {'credentialUrl' in activeItem ? (
-                <a
-                  href={activeItem.credentialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="work-secondary-btn cert-verify-action"
-                  title="Cek verifikasi resmi di SantriKoding.com"
+          {/* Horizontal Scroll Track Viewport */}
+          <div className="work-hscroll-viewport" ref={workViewportRef}>
+            <div className="work-hscroll-track" ref={workTrackRef} key={workTab}>
+              {currentList.map((item) => (
+                <article
+                  key={`${workTab}-${item.id}`}
+                  id={item.id}
+                  className={`hwork-card ${'credentialId' in item ? 'hwork-card-cert' : 'hwork-card-project'}`}
                 >
-                  <span>🌐 VERIFIKASI RESMI ↗</span>
-                </a>
-              ) : (
-                activeItem.liveUrl && (
-                  <a
-                    href={activeItem.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="work-secondary-btn work-live-action"
-                    title={`Kunjungi ${activeItem.liveUrl}`}
-                  >
-                    <span>🌐 BUKA LIVE APP ↗</span>
-                  </a>
-                )
-              )}
-            </div>
+                  {'mockUrl' in item ? (
+                    <>
+                      <div className="hwork-project-frame">
+                        <div className="mockup-browser-bar">
+                          <span className="mockup-dot dot-red" />
+                          <span className="mockup-dot dot-yellow" />
+                          <span className="mockup-dot dot-green" />
+                          {item.liveUrl ? (
+                            <a
+                              href={item.liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mockup-address is-live-address"
+                              title={`Buka ${item.liveUrl}`}
+                            >
+                              🔒 {item.mockUrl} ↗
+                            </a>
+                          ) : (
+                            <span className="mockup-address">{item.mockUrl}</span>
+                          )}
+                          <span className="mockup-year-tag">{item.year}</span>
+                        </div>
+                        <div
+                          className="hwork-project-media"
+                          onClick={() => setActiveModal(item)}
+                          title={`Lihat detail ${item.title}`}
+                        >
+                          <img src={item.image} alt={item.alt} />
+                          <span className="hwork-index-badge">{item.index}</span>
+                          <span className="hwork-category-tag">{item.category}</span>
+                        </div>
+                      </div>
+
+                      <div className="hwork-card-body">
+                        <div className="hwork-header-row">
+                          <div className="hwork-title-wrap">
+                            <span className="hwork-kicker-tag">PRODUCTION WEB APP</span>
+                            <h3
+                              className="hwork-title is-clickable"
+                              onClick={() => setActiveModal(item)}
+                              title="Klik untuk melihat detail lengkap proyek"
+                            >
+                              {item.title}
+                            </h3>
+                          </div>
+                          <span className="hwork-year-pill">{item.year}</span>
+                        </div>
+                        <div className="hwork-tagline">{item.tagline}</div>
+                        <p className="hwork-summary">{item.summary}</p>
+
+                        <div className="hwork-chips">
+                          {item.techStack.map((tech) => (
+                            <span key={tech} className="tech-chip">
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="hwork-actions">
+                          <button
+                            type="button"
+                            className="hwork-btn hwork-btn-primary"
+                            onClick={() => setActiveModal(item)}
+                          >
+                            Detail Lengkap ↗
+                          </button>
+                          {item.liveUrl && (
+                            <a
+                              href={item.liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hwork-btn hwork-btn-live"
+                              title={`Buka aplikasi live ${item.title}`}
+                            >
+                              🌐 Buka Live ↗
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="hwork-cert-frame">
+                        <div className="hwork-cert-topbar">
+                          <div className="hwork-cert-seal">
+                            <span>{item.index}</span>
+                            <span>·</span>
+                            <span>★ RESMI</span>
+                          </div>
+                          <code className="hwork-cert-code">{item.credentialId}</code>
+                          <span className="hwork-cert-year">{item.year}</span>
+                        </div>
+                        <div
+                          className="hwork-cert-media"
+                          onClick={() => setActiveModal(item)}
+                          title={`Lihat detail ${item.title}`}
+                        >
+                          <img src={item.image} alt={item.alt} />
+                        </div>
+                      </div>
+
+                      <div className="hwork-card-body">
+                        <div className="hwork-header-row">
+                          <div className="hwork-title-wrap">
+                            <span className="hwork-kicker-tag is-cert">VERIFIED CREDENTIAL</span>
+                            <h3
+                              className="hwork-title is-clickable"
+                              onClick={() => setActiveModal(item)}
+                              title="Klik untuk melihat detail sertifikat"
+                            >
+                              {item.title}
+                            </h3>
+                          </div>
+                          <span className="hwork-verified-pill">✓ RESMI</span>
+                        </div>
+                        <div className="hwork-cert-issuer">
+                          Penerbit: <strong>{item.issuer}</strong>
+                        </div>
+                        <p className="hwork-summary">{item.summary}</p>
+
+                        <div className="hwork-chips">
+                          {item.skills.map((skill) => (
+                            <span key={skill} className="tech-chip cert-tech-chip">
+                              ✓ {skill}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="hwork-actions">
+                          <button
+                            type="button"
+                            className="hwork-btn hwork-btn-primary"
+                            onClick={() => setActiveModal(item)}
+                          >
+                            Detail Sertifikat ↗
+                          </button>
+                          <a
+                            href={item.credentialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hwork-btn hwork-btn-verify"
+                          >
+                            🌐 Verifikasi ↗
+                          </a>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </article>
+              ))}
             </div>
           </div>
 
-          {/* Right Column: Horizontal 3D Coverflow Stack of Cards */}
-          <div className="work-deck-stage">
-            <div
-              className={`work-3d-deck ${isDragging ? 'is-user-dragging' : ''}`}
-              aria-label="Koleksi kartu 3D interaktif — geser ke samping untuk beralih"
-              onPointerDown={handleDeckPointerDown}
-              onPointerMove={handleDeckPointerMove}
-              onPointerUp={handleDeckPointerUp}
-              onPointerCancel={handleDeckPointerCancel}
-              onWheel={handleDeckWheel}
-              style={{
-                cursor: isDragging ? 'grabbing' : 'grab',
-                transform: isDragging ? `translateX(${dragDeltaX * 0.45}px)` : undefined,
-                transition: isDragging ? 'none' : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-            >
-              {currentList.map((item, idx) => {
-                // Calculate distance relative to active item with circular wrap
-                let diff = idx - workIdx
-                const half = currentList.length / 2
-                if (diff > half) diff -= currentList.length
-                if (diff < -half) diff += currentList.length
-
-                let posClass = 'deck-pos-center'
-                if (diff === -1) posClass = 'deck-pos-left-1'
-                else if (diff <= -2) posClass = 'deck-pos-left-2'
-                else if (diff === 1) posClass = 'deck-pos-right-1'
-                else if (diff >= 2) posClass = 'deck-pos-right-2'
-
-                const isActive = diff === 0
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`deck-3d-card ${posClass} ${isActive ? 'is-center-active' : ''}`}
-                    onClick={() => handleCardSelect(idx, item)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Pilih ${item.title}`}
-                  >
-                    {'mockUrl' in item ? (
-                      /* Clean Full-Bleed Project Showcase Card */
-                      <div className="deck-card-project-frame">
-                        <div className="deck-screenshot-box">
-                          <img
-                            src={item.image}
-                            alt={item.alt}
-                            draggable={false}
-                            onDragStart={(e) => e.preventDefault()}
-                          />
-                          <span className="deck-pill-tag">
-                            {item.index} · {item.category}
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      /* Full-Bleed Uncropped Certificate Card */
-                      <div className="deck-card-cert-frame deck-card-cert-clean">
-                        <div className="deck-screenshot-box cert-screenshot-box">
-                          <img
-                            src={item.image}
-                            alt={item.alt}
-                            draggable={false}
-                            onDragStart={(e) => e.preventDefault()}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
+          {/* Footer Progress Bar & Scroll Hint */}
+          <div className="work-hscroll-footer">
+            <div className="work-progress-track" aria-hidden="true">
+              <div className="work-progress-fill" ref={workProgressBarRef} />
             </div>
-
-            {/* Horizontal Gesture Indicator & Bottom Pips */}
-            <div className="deck-gesture-bar">
-              <span className="deck-gesture-pill">
-                ↔ Geser kartu ke kiri/kanan atau klik untuk beralih
+            <div className="work-footer-meta">
+              <span className="work-scroll-hint work-hint-desktop">
+                ↓ GULIR KE BAWAH UNTUK GESER KE SAMPING
               </span>
-              <div className="deck-bottom-pips" aria-label="Navigasi indikator karya">
-                {currentList.map((item, i) => (
+              <span className="work-scroll-hint work-hint-mobile">
+                ↔ GESER KE SAMPING UNTUK MENJELAJAH
+              </span>
+              <div className="work-footer-dots" aria-label="Indikator posisi karya">
+                {currentList.map((item, idx) => (
                   <button
                     key={item.id}
                     type="button"
-                    className={`rail-pip ${workIdx === i ? 'is-active' : ''}`}
-                    onClick={() => setWorkIdx(i)}
+                    className={`work-footer-dot ${activeCardIndex === idx ? 'is-active' : ''}`}
+                    onClick={() => scrollToCardIndex(idx)}
                     aria-label={`Ke ${item.title}`}
                   />
                 ))}
@@ -1452,7 +1436,6 @@ export default function Page() {
             </div>
           </div>
         </div>
-        )}
       </section>
 
       {/* 03 / Perjalanan */}
@@ -1809,13 +1792,23 @@ export default function Page() {
                       🌐 Buka Live Website ↗
                     </a>
                   ) : (
-                    <a
-                      href={`#${activeModal.id}`}
+                    <button
+                      type="button"
                       className="modal-action-btn modal-btn-primary"
-                      onClick={() => setActiveModal(null)}
+                      onClick={() => {
+                        const targetId = activeModal.id
+                        setActiveModal(null)
+                        if (workTab !== 'projects') {
+                          setWorkTab('projects')
+                        }
+                        const idx = projects.findIndex((p) => p.id === targetId)
+                        if (idx >= 0) {
+                          requestAnimationFrame(() => scrollToCardIndex(idx))
+                        }
+                      }}
                     >
                       Lihat di Karya Pilihan ↓
-                    </a>
+                    </button>
                   )}
                 </div>
               </>
