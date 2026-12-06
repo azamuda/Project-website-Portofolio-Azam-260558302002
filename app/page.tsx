@@ -329,7 +329,7 @@ const INTRO_WORDS = ['AZAM', 'MUDA', 'KAFILAYA']
 const INTRO_SHUTTER_COLS = [0, 1, 2, 3, 4]
 const INTRO_STAGES = [
   { min: 0, label: '01 / SOFTWARE ENGINEERING', sub: 'MERAKIT ARSITEKTUR VISUAL' },
-  { min: 36, label: '02 / UI · UX DESIGN SYSTEMS', sub: 'MENYELARASKAN INTERAKSI & PRESISI' },
+  { min: 36, label: '02 / FULL-STACK WEB ARCHITECTURE', sub: 'MENYELARASKAN SISTEM & PERFORMA' },
   { min: 74, label: '03 / READY TO EXPLORE', sub: 'PORTFOLIO EDITION 2026 SIAP' },
 ]
 
@@ -849,7 +849,7 @@ export default function Page() {
               </div>
 
               <div className="intro-text-mask">
-                <p className="intro-brand-role">SOFTWARE ENGINEER &amp; UI/UX DESIGNER</p>
+                <p className="intro-brand-role">JUNIOR SOFTWARE ENGINEER</p>
               </div>
             </div>
 
@@ -895,7 +895,7 @@ export default function Page() {
             WELCOME<br />TO MY
           </p>
           <span className="edition">
-            SOFTWARE ENGINEER &amp; UI/UX DESIGNER<br />PORTFOLIO — 2026
+            JUNIOR SOFTWARE ENGINEER<br />PORTFOLIO — 2026
           </span>
           <div className="mark-wrap" aria-label="Abstract corner mark symbol">
             <CornerMark />
@@ -915,7 +915,7 @@ export default function Page() {
           <div className="hero-meta">
             <span>AZAM MUDA KAFILAYA</span>
             <span className="hero-meta-center">+</span>
-            <span>SOFTWARE ENGINEER &amp; UI/UX</span>
+            <span>JUNIOR SOFTWARE ENGINEER</span>
           </div>
         </section>
 
@@ -934,7 +934,7 @@ export default function Page() {
               <span className="wing-label">PROFIL SINGKAT</span>
             </div>
             <p className="hero-pitch-lead">
-              Junior Software Engineer &amp; UI/UX Designer yang berfokus membangun aplikasi web modern yang rapi, responsif, dan mudah digunakan—menggabungkan <strong>fondasi kode yang bersih</strong> dengan perhatian kuat pada <strong>pengalaman pengguna</strong>.
+              Junior Software Engineer yang berfokus membangun aplikasi web modern yang rapi, responsif, dan andal—menggabungkan <strong>fondasi kode yang bersih</strong> dengan arsitektur sistem yang <strong>terstruktur dan efisien</strong>.
             </p>
             <div className="hero-impact-strip" aria-label="Ringkasan pencapaian">
               <div className="hero-impact-item">
@@ -988,7 +988,7 @@ export default function Page() {
               <div className="hero-portrait-stage">
                 <img
                   src="/assets/card-3-portrait.png"
-                  alt="Azam Muda Kafilaya — Software Engineer & UI/UX Designer"
+                  alt="Azam Muda Kafilaya — Junior Software Engineer"
                   className="hero-single-img"
                 />
                 <div className="hero-portrait-glow" />
@@ -998,7 +998,7 @@ export default function Page() {
               <div className="hero-card-bottombar">
                 <div className="hero-card-titles">
                   <span className="hero-card-name">AZAM MUDA KAFILAYA</span>
-                  <span className="hero-card-role">SOFTWARE ENG · UI/UX</span>
+                  <span className="hero-card-role">JUNIOR SOFTWARE ENGINEER</span>
                 </div>
                 <span className="hero-card-inspect-tag">BIO ↗</span>
               </div>
@@ -1058,7 +1058,7 @@ export default function Page() {
               </li>
               <li>
                 <span className="spec-bullet">+</span>
-                <span>UI/UX Interface Design &amp; Responsive Layouts</span>
+                <span>Responsive Web Interfaces &amp; Performance Optimization</span>
               </li>
             </ul>
             <div className="hero-wing-meta-card">
@@ -1081,7 +1081,7 @@ export default function Page() {
             <span className="marquee-dot">✦</span>
             <span>TYPESCRIPT ARCHITECTURE</span>
             <span className="marquee-dot">✦</span>
-            <span>UI/UX DESIGN SYSTEMS</span>
+            <span>REST API &amp; DATABASE</span>
             <span className="marquee-dot">✦</span>
             <span>FULL-STACK ENGINEERING</span>
             <span className="marquee-dot">✦</span>
@@ -1091,7 +1091,7 @@ export default function Page() {
             <span className="marquee-dot">✦</span>
             <span>TYPESCRIPT ARCHITECTURE</span>
             <span className="marquee-dot">✦</span>
-            <span>UI/UX DESIGN SYSTEMS</span>
+            <span>REST API &amp; DATABASE</span>
             <span className="marquee-dot">✦</span>
             <span>FULL-STACK ENGINEERING</span>
             <span className="marquee-dot">✦</span>
@@ -1122,10 +1122,10 @@ export default function Page() {
             </h2>
             <div className="about-copy">
               <p className="about-lede">
-                Halo, saya Azam Muda Kafilaya — Software Engineer &amp; UI/UX Designer yang memadukan keindahan visual antarmuka dengan rekayasa perangkat lunak yang tangguh dan presisi.
+                Halo, saya Azam Muda Kafilaya — Junior Software Engineer yang berfokus pada rekayasa perangkat lunak web modern yang tangguh, terstruktur, dan presisi.
               </p>
               <p>
-                Sebagai mahasiswa Teknologi Rekayasa Perangkat Lunak (TRPL) di Politeknik IDN, saya fokus merekayasa sistem web modern end-to-end: mulai dari riset kebutuhan pengguna &amp; prototyping desain di Figma, penulisan kode type-safe dengan TypeScript, implementasi frontend modern berbasis Next.js &amp; React, hingga integrasi RESTful API, arsitektur basis data, dan optimasi performa.
+                Sebagai mahasiswa Teknologi Rekayasa Perangkat Lunak (TRPL) di Politeknik IDN, saya fokus merekayasa sistem web modern end-to-end: mulai dari penulisan kode type-safe dengan TypeScript, implementasi frontend modern berbasis Next.js &amp; React, hingga integrasi RESTful API, arsitektur basis data, dan optimasi performa.
               </p>
               <a className="text-link" href="#karya">
                 JELAJAHI PROYEK SAYA <span aria-hidden="true">↘</span>
@@ -1141,7 +1141,7 @@ export default function Page() {
               </div>
               <div className="about-profile-name">
                 <h3>Azam Muda Kafilaya</h3>
-                <p>Software Engineer &amp; UI/UX Designer</p>
+                <p>Junior Software Engineer</p>
                 <div className="online-pill">
                   <span className="online-dot" />
                   <span>Tersedia untuk Proyek Baru</span>
@@ -1149,13 +1149,13 @@ export default function Page() {
               </div>
             </div>
             <div className="about-profile-body">
-              Fokus pada rekayasa perangkat lunak web modern (Next.js, TypeScript, React), arsitektur RESTful API &amp; manajemen database, serta perancangan sistem desain UI/UX yang ergonomis dan berpusat pada pengguna. Berbasis di Bogor, Indonesia.
+              Fokus pada rekayasa perangkat lunak web modern (Next.js, TypeScript, React), arsitektur RESTful API, manajemen database, serta performa aplikasi yang andal dan terukur. Berbasis di Bogor, Indonesia.
             </div>
             <div className="about-profile-badges">
               <span className="badge-pill">Software Engineering</span>
               <span className="badge-pill">Full-Stack Next.js</span>
               <span className="badge-pill">TypeScript &amp; REST API</span>
-              <span className="badge-pill">UI/UX Design Systems</span>
+              <span className="badge-pill">Clean Code &amp; Performance</span>
               <span className="badge-pill">Database &amp; RBAC Auth</span>
             </div>
           </div>
@@ -1163,7 +1163,7 @@ export default function Page() {
         <div className="discipline-row">
           <span>SOFTWARE ENGINEERING</span>
           <span>FULL-STACK WEB ARCHITECTURE</span>
-          <span>UI / UX DESIGN SYSTEMS</span>
+          <span>CLEAN CODE &amp; TYPESCRIPT</span>
           <span>REST API &amp; DATA MODELING</span>
         </div>
       </section>
@@ -1479,12 +1479,12 @@ export default function Page() {
           SESUATU <span>BERMAKNA.</span>
         </h2>
         <p className="contact-lead">
-          Tertarik mengembangkan aplikasi web inovatif, mendesain antarmuka UI/UX yang memikat, atau membutuhkan partner rekayasa perangkat lunak untuk ide Anda?
+          Tertarik mengembangkan aplikasi web inovatif, membangun sistem backend yang andal, atau membutuhkan partner rekayasa perangkat lunak untuk ide Anda?
         </p>
         <div className="contact-actions">
           <a
             className="contact-link"
-            href="mailto:azamuda04@gmail.com?subject=Kolaborasi%20Proyek%20Web%20%26%20UI%2FUX&body=Halo%20Azam%2C%0A%0ASaya%20tertarik%20untuk%20berdiskusi%20mengenai%20proyek%20aplikasi%20web%20%2F%20UI%2FUX.%20Mari%20jadwalkan%20waktu%20untuk%20berbicara."
+            href="mailto:azamuda04@gmail.com?subject=Kolaborasi%20Proyek%20Software%20Engineering&body=Halo%20Azam%2C%0A%0ASaya%20tertarik%20untuk%20berdiskusi%20mengenai%20proyek%20pengembangan%20aplikasi%20web.%20Mari%20jadwalkan%20waktu%20untuk%20berbicara."
             aria-label="Kirim email ke azamuda04@gmail.com"
           >
             HUBUNGI SAYA VIA EMAIL <span aria-hidden="true">↗</span>
@@ -1508,7 +1508,7 @@ export default function Page() {
           </button>
         </div>
         <div className="contact-foot">
-          <span>AZAM MUDA KAFILAYA — SOFTWARE ENGINEER &amp; UI/UX DESIGNER</span>
+          <span>AZAM MUDA KAFILAYA — JUNIOR SOFTWARE ENGINEER</span>
           <span>BOGOR, INDONESIA</span>
         </div>
       </section>
@@ -1527,7 +1527,7 @@ export default function Page() {
                 <div className="modal-header">
                   <div>
                     <h3>Azam Muda Kafilaya</h3>
-                    <span className="modal-header-tag">SOFTWARE ENGINEER &amp; UI/UX</span>
+                    <span className="modal-header-tag">JUNIOR SOFTWARE ENGINEER</span>
                   </div>
                   <button
                     type="button"
@@ -1546,8 +1546,8 @@ export default function Page() {
                     <div className="modal-desc-text">
                       <p><strong>Pendidikan Terkini:</strong> Politeknik IDN — Jurusan TRPL (Teknologi Rekayasa Perangkat Lunak).</p>
                       <p><strong>Domisili:</strong> Bogor, Indonesia.</p>
-                      <p><strong>Spesialisasi:</strong> Software Engineering, Full-Stack Next.js &amp; TypeScript, RESTful API Architecture, UI/UX Design System, Database &amp; RBAC Auth.</p>
-                      <p>Berfokus merekayasa sistem perangkat lunak yang andal, aman, dan efisien dengan antarmuka yang memberikan pengalaman pengguna terbaik.</p>
+                      <p><strong>Spesialisasi:</strong> Software Engineering, Full-Stack Next.js &amp; TypeScript, RESTful API Architecture, Database &amp; RBAC Auth, Performance Optimization.</p>
+                      <p>Berfokus merekayasa sistem perangkat lunak yang andal, aman, dan efisien untuk memberikan pengalaman pengguna terbaik.</p>
                     </div>
                   </div>
                 </div>

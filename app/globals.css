@@ -46,7 +46,7 @@ body {
 /* Landing Stage - Clean Editorial Grid */
 .landing-stage {
   min-height: 100svh;
-  height: max(100svh, 840px);
+  height: auto;
   position: relative;
   padding: 24px 5.4vw 16px;
   display: flex;
@@ -469,6 +469,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 14px;
 }
 
 /* The Single Editorial Portrait Card */
@@ -646,15 +647,18 @@ body {
 
 /* Positioned ME Dial */
 .hero-dial-positioned {
-  position: absolute !important;
+  position: relative !important;
   left: auto !important;
-  right: -56px !important;
-  bottom: 74px !important;
+  right: auto !important;
+  bottom: auto !important;
+  top: auto !important;
   transform: none !important;
-  width: 100px !important;
-  height: 100px !important;
-  padding-top: 9px !important;
+  width: 96px !important;
+  height: 96px !important;
+  justify-content: center !important;
+  padding-top: 0 !important;
   z-index: 12 !important;
+  flex-shrink: 0;
 }
 
 .hero-dial-positioned:hover {
@@ -2710,11 +2714,12 @@ body {
   }
 
   .hero-dial-positioned {
-    width: 86px !important;
-    height: 86px !important;
+    position: relative !important;
     left: auto !important;
-    right: -42px !important;
-    bottom: 68px !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 84px !important;
+    height: 84px !important;
     transform: none !important;
   }
 
@@ -3580,8 +3585,9 @@ body {
   border-bottom: 1px solid rgba(17, 17, 17, 0.12);
   background: rgba(255, 255, 255, 0.42);
   padding: 9px 0;
-  margin-top: 28px;
+  margin-top: 14px;
   margin-bottom: 8px;
+  flex-shrink: 0;
   z-index: 6;
 }
 

@@ -3,9 +3,9 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Azam Muda Kafilaya — Software Engineer & UI/UX Designer',
+  title: 'Azam Muda Kafilaya — Junior Software Engineer',
   description:
-    'Portofolio resmi Azam Muda Kafilaya — Software Engineer & UI/UX Designer. Mahasiswa TRPL Politeknik IDN yang berfokus pada rekayasa perangkat lunak web modern dan perancangan antarmuka intuitif.',
+    'Portofolio resmi Azam Muda Kafilaya — Junior Software Engineer. Mahasiswa TRPL Politeknik IDN yang berfokus pada rekayasa perangkat lunak web modern, arsitektur aplikasi full-stack, dan kode yang bersih.',
   generator: 'v0.app',
   icons: {
     icon: [
